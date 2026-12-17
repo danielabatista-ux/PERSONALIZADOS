@@ -6,9 +6,9 @@ nome_cliente = "DANIELA";
 pingente_tipo = "lampada"; // ESCOLHA: coracao | estrela | inicial | patinha | lampada | controle | notebook | capivara | flor | borboleta | sol // coracao | estrela | inicial | patinha | lampada | controle | notebook | capivara | flor | borboleta | sol
 
 // Medidas principais (mm) - ajuste pelo copo/garrafa real antes de imprimir
-diametro_interno = 88;      // folga para copo de aprox. 85-86 mm
+diametro_interno = 93; // copo de aco/aluminio 500ml, boca 90mm      // folga para copo de aprox. 85-86 mm
 parede = 3.2;
-altura_corpo = 150;
+altura_corpo = 135; // copo 123mm de altura
 diametro_externo = diametro_interno + 2*parede;
 raio_ext = diametro_externo/2;
 raio_int = diametro_interno/2;
