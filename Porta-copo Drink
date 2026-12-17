@@ -3,7 +3,7 @@
 // parte = "montada" | "corpo" | "tampa" | "encaixe" | "alca" | "pingente" | "pinos"
 parte = "montada";
 nome_cliente = "DANIELA";
-pingente_tipo = "coracao"; // coracao | estrela | inicial | patinha
+pingente_tipo = "lampada"; // ESCOLHA: coracao | estrela | inicial | patinha | lampada | controle | notebook | capivara | flor | borboleta | sol // coracao | estrela | inicial | patinha | lampada | controle | notebook | capivara | flor | borboleta | sol
 
 // Medidas principais (mm) - ajuste pelo copo/garrafa real antes de imprimir
 diametro_interno = 88;      // folga para copo de aprox. 85-86 mm
@@ -128,16 +128,74 @@ module patinha_2d() {
         translate([25,8]) circle(r=8);
     }
 }
+module lampada_2d() {
+    union() {
+        translate([0,4]) circle(r=19);
+        translate([-9,-22]) square([18,12]);
+    }
+}
+module controle_2d() {
+    union() {
+        hull() { translate([-20,0]) circle(r=14); translate([20,0]) circle(r=14); }
+        translate([-24,-16]) circle(r=10);
+        translate([24,-16]) circle(r=10);
+    }
+}
+module notebook_2d() {
+    union() {
+        translate([0,6]) square([52,34], center=true);
+        translate([0,-16]) square([60,8], center=true);
+    }
+}
+module capivara_2d() {
+    union() {
+        scale([1.3,1]) circle(r=20);
+        translate([24,8]) circle(r=12);
+        translate([30,20]) circle(r=5);
+        translate([-8,18]) circle(r=5);
+    }
+}
+module flor_2d() {
+    union() {
+        for(a=[0:60:359]) rotate(a) translate([0,17]) circle(r=12);
+        circle(r=10);
+    }
+}
+module borboleta_2d() {
+    union() {
+        translate([-17,8]) scale([1,1.35]) circle(r=15);
+        translate([17,8]) scale([1,1.35]) circle(r=15);
+        translate([-14,-14]) circle(r=11);
+        translate([14,-14]) circle(r=11);
+        scale([0.35,1]) circle(r=20);
+    }
+}
+module sol_2d() {
+    union() {
+        circle(r=17);
+        for(a=[0:30:359]) rotate(a) translate([0,24]) square([6,14], center=true);
+    }
+}
 module pingente_forma() {
     if (pingente_tipo=="estrela") estrela_2d();
     else if (pingente_tipo=="patinha") patinha_2d();
+    else if (pingente_tipo=="lampada") lampada_2d();
+    else if (pingente_tipo=="controle") controle_2d();
+    else if (pingente_tipo=="notebook") notebook_2d();
+    else if (pingente_tipo=="capivara") capivara_2d();
+    else if (pingente_tipo=="flor") flor_2d();
+    else if (pingente_tipo=="borboleta") borboleta_2d();
+    else if (pingente_tipo=="sol") sol_2d();
     else if (pingente_tipo=="inicial") text(nome_cliente[0], size=52, halign="center", valign="center", font="Liberation Sans:style=Bold");
     else coracao_2d(1);
 }
 module pingente() {
     difference() {
-        linear_extrude(height=5) pingente_forma();
-        translate([0,24,-1]) cylinder(h=7, r=3.2);
+        union() {
+            linear_extrude(height=5) pingente_forma();
+            translate([0,28,2.5]) cylinder(h=5, r=7, center=true);
+        }
+        translate([0,28,-1]) cylinder(h=7, r=3.2);
     }
 }
 
