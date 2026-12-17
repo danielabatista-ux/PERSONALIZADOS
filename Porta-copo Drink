@@ -3,6 +3,7 @@
 // parte = "montada" | "corpo" | "tampa" | "encaixe" | "alca" | "pingente" | "pinos"
 parte = "montada";
 nome_cliente = "DANIELA";
+pingente_tipo = "coracao"; // coracao | estrela | inicial | patinha
 
 // Medidas principais (mm) - ajuste pelo copo/garrafa real antes de imprimir
 diametro_interno = 88;      // folga para copo de aprox. 85-86 mm
@@ -115,12 +116,28 @@ module coracao_2d(escala=1) {
     }
 }
 
+module estrela_2d() {
+    polygon(points=[for(i=[0:9]) let(r=(i%2==0?30:13), a=90+i*36) [r*cos(a), r*sin(a)]]);
+}
+module patinha_2d() {
+    union() {
+        translate([0,-12]) scale([1.25,1]) circle(r=17);
+        translate([-24,8]) circle(r=8);
+        translate([-8,18]) circle(r=8.5);
+        translate([9,18]) circle(r=8.5);
+        translate([25,8]) circle(r=8);
+    }
+}
+module pingente_forma() {
+    if (pingente_tipo=="estrela") estrela_2d();
+    else if (pingente_tipo=="patinha") patinha_2d();
+    else if (pingente_tipo=="inicial") text(nome_cliente[0], size=52, halign="center", valign="center", font="Liberation Sans:style=Bold");
+    else coracao_2d(1);
+}
 module pingente() {
     difference() {
-        linear_extrude(height=5) coracao_2d(1);
-        translate([0,20,-1]) cylinder(h=7, r=3.2);
-        // rebaixo decorativo frontal
-        translate([0,0,4.2]) linear_extrude(height=1) offset(r=-4) coracao_2d(1);
+        linear_extrude(height=5) pingente_forma();
+        translate([0,24,-1]) cylinder(h=7, r=3.2);
     }
 }
 
