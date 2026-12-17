@@ -1,0 +1,146 @@
+// Porta-copo Drink com alca articulada e pingente coracao
+// Projeto original em partes para OpenSCAD
+// parte = "montada" | "corpo" | "tampa" | "encaixe" | "alca" | "pingente" | "pinos"
+parte = "montada";
+nome_cliente = "DANIELA";
+
+// Medidas principais (mm) - ajuste pelo copo/garrafa real antes de imprimir
+diametro_interno = 88;      // folga para copo de aprox. 85-86 mm
+parede = 3.2;
+altura_corpo = 150;
+diametro_externo = diametro_interno + 2*parede;
+raio_ext = diametro_externo/2;
+raio_int = diametro_interno/2;
+
+altura_tampa = 28;
+folga_tampa = 0.45;
+
+largura_alca = 28;
+espessura_alca = 8;
+altura_alca = 88;
+folga_alca = 6;
+diametro_pino = 8;
+folga_pino = 0.35;
+
+$fn = 96;
+
+module corpo() {
+    difference() {
+        union() {
+            // tubo principal levemente afunilado
+            cylinder(h=altura_corpo, r1=raio_ext-2, r2=raio_ext);
+            // canelado vertical (assinatura Imprimindo Ideias 3D)
+            for (a=[0:6:359])
+                rotate([0,0,a]) translate([raio_ext-0.8,0,altura_corpo/2])
+                    cylinder(h=altura_corpo-24, r=1.7, center=true);
+            // base reforçada
+            cylinder(h=8, r=raio_ext-1);
+            // bosses laterais para pinos da alca
+            for (s=[-1,1])
+                translate([s*(raio_ext-2),0,altura_corpo-34])
+                    rotate([0,90,0]) cylinder(h=10, r=11, center=true);
+        }
+        // cavidade interna
+        translate([0,0,6]) cylinder(h=altura_corpo, r=raio_int);
+        // furos dos pinos
+        for (s=[-1,1])
+            translate([s*(raio_ext+1),0,altura_corpo-34])
+                rotate([0,90,0]) cylinder(h=24, r=(diametro_pino+folga_pino)/2, center=true);
+    }
+}
+
+module tampa() {
+    difference() {
+        union() {
+            cylinder(h=altura_tampa, r=raio_ext+1.5);
+            translate([0,0,altura_tampa-5]) cylinder(h=5, r1=raio_ext+1.5, r2=raio_ext-3);
+        }
+        translate([0,0,-1]) cylinder(h=altura_tampa-4, r=raio_ext+folga_tampa);
+        // abertura central opcional para canudo/gargalo
+        translate([0,0,altura_tampa-8]) cylinder(h=12, r=17);
+    }
+}
+
+module encaixe() {
+    // anel interno de ajuste: imprime separado e cola/encaixa dentro do corpo
+    difference() {
+        cylinder(h=18, r=raio_int-0.35);
+        translate([0,0,-1]) cylinder(h=20, r=raio_int-4.2);
+    }
+}
+
+module alca() {
+    // alca em U articulada; imprimir deitada
+    raio_curva = raio_ext + folga_alca + espessura_alca/2;
+    difference() {
+        union() {
+            // laterais retas
+            for (s=[-1,1])
+                translate([s*raio_curva,0,altura_alca/2])
+                    cube([espessura_alca,largura_alca,altura_alca], center=true);
+            // topo curvo
+            intersection() {
+                translate([0,0,altura_alca]) rotate([90,0,0])
+                    difference() {
+                        cylinder(h=largura_alca, r=raio_curva+espessura_alca/2, center=true);
+                        cylinder(h=largura_alca+2, r=raio_curva-espessura_alca/2, center=true);
+                    }
+                translate([0,0,altura_alca+raio_curva/2]) cube([2*(raio_curva+10),largura_alca+2,raio_curva+20], center=true);
+            }
+            // olhais inferiores
+            for (s=[-1,1])
+                translate([s*raio_curva,0,8]) rotate([0,90,0])
+                    cylinder(h=espessura_alca, r=12, center=true);
+        }
+        // furos dos pinos
+        for (s=[-1,1])
+            translate([s*raio_curva,0,8]) rotate([0,90,0])
+                cylinder(h=espessura_alca+4, r=(diametro_pino+folga_pino)/2, center=true);
+        // nome cravejado no topo da alca, letra por letra acompanhando o arco
+        for (i=[0:len(nome_cliente)-1]) {
+            ang = (i-(len(nome_cliente)-1)/2)*8;
+            x = sin(ang)*(raio_curva+espessura_alca/2);
+            z = altura_alca + cos(ang)*(raio_curva+espessura_alca/2);
+            translate([x,0,z-4.0]) rotate([0,-ang,0])
+                linear_extrude(height=4.8) text(nome_cliente[i], size=12, halign="center", valign="center", font="Liberation Sans:style=Bold");
+        }
+    }
+}
+
+module coracao_2d(escala=1) {
+    scale([escala,escala]) union() {
+        translate([-14,10]) circle(r=16);
+        translate([14,10]) circle(r=16);
+        polygon(points=[[-28,8],[28,8],[0,-34]]);
+    }
+}
+
+module pingente() {
+    difference() {
+        linear_extrude(height=5) coracao_2d(1);
+        translate([0,20,-1]) cylinder(h=7, r=3.2);
+        // rebaixo decorativo frontal
+        translate([0,0,4.2]) linear_extrude(height=1) offset(r=-4) coracao_2d(1);
+    }
+}
+
+module pinos() {
+    for (x=[-18,18]) translate([x,0,0]) union() {
+        cylinder(h=18, r=diametro_pino/2);
+        cylinder(h=3, r=6);
+        translate([0,0,18]) sphere(r=diametro_pino/2);
+    }
+}
+
+if (parte=="corpo") corpo();
+else if (parte=="tampa") tampa();
+else if (parte=="encaixe") encaixe();
+else if (parte=="alca") rotate([90,0,0]) alca();
+else if (parte=="pingente") pingente();
+else if (parte=="pinos") pinos();
+else {
+    color("turquoise") corpo();
+    color("turquoise") translate([0,0,altura_corpo-12]) tampa();
+    color("lightgreen") translate([0,0,altura_corpo-42]) alca();
+    color("hotpink") translate([0,-(raio_ext+16),58]) rotate([90,0,0]) pingente();
+}
