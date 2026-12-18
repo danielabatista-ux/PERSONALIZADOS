@@ -1,0 +1,126 @@
+// IMPRIMINDO IDEIAS 3D | CANECA TECH 500 ML - LIGHTWEIGHT
+// Reconstrucao parametrica do corpo, a partir do STL otimizado.
+// Medidas em mm. Imprimir na vertical, fundo em Z=0.
+
+/* [Modelo] */
+// Parametrico: editavel e independente. STL aprovado: usa o arquivo fatiado anteriormente.
+modo = "Parametrico"; // [Parametrico,STL aprovado]
+// A alca original e uma peca separada. Opcionalmente importe ALCA.stl.
+peca = "Corpo"; // [Corpo,Alca original]
+textura = "Canelada"; // [Canelada,Lisa]
+
+/* [Encaixe do copo metalico] */
+diametro_interno = 93;
+profundidade_interna = 129;
+fundo = 3;
+
+/* [Acabamento] */
+numero_caneluras = 60;
+relevo = 0.80; // [0.4:0.05:1.2]
+amostras_por_canela = 8; // [6,8,12,16]
+
+/* [Fixacao da alca] */
+diametro_encaixe = 22;
+diametro_furo = 8.35;
+distancia_eixo_da_borda = 34;
+saliencia_face = 6.2; // Distancia entre raio interno e face externa do encaixe.
+
+/* [Hidden] */
+$fn = 96;
+eps = 0.02;
+RI = diametro_interno/2;
+H = fundo + profundidade_interna;
+X = RI + saliencia_face;
+Z = H - distancia_eixo_da_borda;
+N = numero_caneluras*amostras_por_canela;
+
+assert(fundo >= 2.8 && profundidade_interna > 45);
+assert(diametro_interno > 30 && diametro_encaixe > diametro_furo + 4);
+assert(Z-diametro_encaixe/2 > fundo && Z+diametro_encaixe/2 < H);
+assert(numero_caneluras >= 20 && N >= 120);
+
+// Coordenada axial de referencia do STL original: fundo de 6 mm, topo de 135 mm.
+function z_real(z) = z <= 6 ? fundo*(z-3)/3 :
+                    fundo + (z-6)*profundidade_interna/129;
+function raiz(z) = RI + 1.2 + 2*z/135;
+function onda(a) = pow((1+cos(numero_caneluras*a))/2,1.3);
+function smooth(t) = let(v=min(1,max(0,t))) v*v*(3-2*v);
+// Raio externo ocupado por uma nervura cilindrica do desenho original.
+function nervura(a) =
+    let(passo=360/numero_caneluras,
+        d=a-round(a/passo)*passo,
+        c=RI+2.2, rr=1.9,
+        k=rr*rr-pow(c*sin(d),2))
+    k >= 0 ? c*cos(d)+sqrt(k) : 0;
+// Perfil de limitacao do relevo: o chanfro inferior cresce gradualmente.
+// Cada linha: altura original, raio minimo relativo a RI, amplitude da onda.
+perfil = [
+ [3,7.5,0], [7.99,7.5,0], [8.02,2.24,0],
+ [11.999,1.42,0], [12,1.42,0],
+ [14,1.53,0.80], [25,1.58,0.80], [65,1.76,0.75],
+ [76,1.78,0.75], [80,1.79,0.75], [84,1.80,0.75],
+ [88,1.80,0.75], [92,1.81,0.75], [96,1.81,0.75],
+ [100,1.82,0.75], [104,1.82,0.75], [108,1.82,0.75],
+ [112,1.82,0.75], [114,1.85,0.745], [117,1.95,0.73],
+ [120,2.34,0.68], [123,3.04,0.55], [123.002,3.10,0],
+ [135,3.20,0]
+];
+L = len(perfil);
+function raio(p,a) =
+    let(z=p[0],
+        original = z < 8 ? RI+2.2 :
+                   z < 12 || z > 123 || textura=="Lisa" ? raiz(z) :
+                   max(raiz(z),nervura(a)),
+        cap = RI+p[1]+(textura=="Canelada" ? p[2]*(relevo/0.80)*onda(a) : 0),
+        d = sqrt(pow((RI+8)*sin(a),2)+pow(z_real(z)-Z,2)),
+        protecao = smooth((diametro_encaixe/2+14-d)/12),
+        limite = cap+max(0,RI+8-cap)*protecao)
+    z < 12 || z > 123 ? original :
+    textura=="Lisa" ? min(original, max(RI+1.35,limite)) :
+    min(original,limite);
+
+// Um corpo externo fechado; triangulacao explicita e consistente.
+module exterior() {
+    pts = concat(
+        [for(p=perfil, i=[0:N-1])
+            let(a=360*i/N, r=raio(p,a))
+            [r*cos(a),r*sin(a),z_real(p[0])]],
+        [[0,0,0],[0,0,H]]
+    );
+    faces = concat(
+        [for(k=[0:L-2],i=[0:N-1])
+            let(j=(i+1)%N,a=k*N+i,b=k*N+j,
+                c=(k+1)*N+j,d=(k+1)*N+i) each [[a,c,b],[a,d,c]]],
+        [for(i=[0:N-1]) [L*N,i,(i+1)%N]],
+        [for(i=[0:N-1]) [L*N+1,(L-1)*N+(i+1)%N,(L-1)*N+i]]
+    );
+    polyhedron(points=pts,faces=faces,convexity=12);
+}
+
+// Dois apoios opostos, com face a +/-52,7 mm no modelo de referencia.
+module apoios() {
+    for(a=[0,180])
+        rotate([0,0,a])
+            translate([RI-3,0,Z])
+                rotate([0,90,0])
+                    cylinder(h=X-RI+3,r=diametro_encaixe/2);
+}
+module corpo_parametrico() {
+    difference() {
+        union() { exterior(); apoios(); }
+        // Copo metalico: cavidade cilindrica e fundo plano.
+        translate([0,0,fundo])
+            cylinder(h=profundidade_interna+eps,r=RI);
+        // Eixo passante: recorta os dois furos coaxiais.
+        translate([-X-eps,0,Z])
+            rotate([0,90,0])
+                cylinder(h=2*X+2*eps,d=diametro_furo);
+    }
+}
+
+if(peca=="Alca original")
+    import("ALCA.stl",convexity=10);
+else if(modo=="STL aprovado")
+    import("Caneca_Tech_500ml_Lightweight.stl",convexity=12);
+else
+    corpo_parametrico();
